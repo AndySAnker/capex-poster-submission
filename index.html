@@ -51,7 +51,7 @@
 <body>
 <main>
   <h1>CAPeX poster &amp; flash-slide upload</h1>
-  <p class="sub">7th CAPeX Project Meeting, 7–8 December 2026. Please upload your poster and your one-slide flash presentation, both as PDF, by <span id="deadline"></span>.</p>
+  <p class="sub">7th CAPeX Project Meeting, 7–8 December 2026. Please upload your poster and your one-slide flash presentation, each as a single-page PDF, by <span id="deadline"></span>.</p>
 
   <div class="banner" id="demo">Demo mode: no upload address is set in <code>config.js</code>, so nothing is uploaded.</div>
 
@@ -63,11 +63,11 @@
 
     <div class="row">
       <div>
-        <label for="poster">Poster <span class="hint">(PDF)</span></label>
+        <label for="poster">Poster <span class="hint">(PDF, 1 page)</span></label>
         <input type="file" id="poster" accept=".pdf,application/pdf">
       </div>
       <div>
-        <label for="flash">Flash slide <span class="hint">(PDF, one 16:9 slide)</span></label>
+        <label for="flash">Flash slide <span class="hint">(PDF, 1 page, 16:9)</span></label>
         <input type="file" id="flash" accept=".pdf,application/pdf">
       </div>
     </div>
@@ -82,6 +82,7 @@
 </main>
 
 <script src="config.js?v=4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 (function () {
   const C = window.CONFIG || {};
@@ -122,6 +123,20 @@
       const what = kind === "poster" ? "poster" : "flash slide";
       if (!/\.pdf$/i.test(f.name)) return show("err", `The ${what} must be a PDF.`);
       if (f.size > max * 1024 * 1024) return show("err", `The ${what} is larger than ${max} MB. Please export a smaller file.`);
+    }
+    // Only single-page PDFs (checked with pdf-lib; skipped only if the library failed to load).
+    if (window.PDFLib) {
+      show("info", "Checking your files…");
+      for (const [kind, f] of files) {
+        const what = kind === "poster" ? "poster" : "flash slide";
+        let pages;
+        try {
+          pages = (await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true, updateMetadata: false })).getPageCount();
+        } catch (e) {
+          return show("err", `We could not read your ${what} as a PDF. Please export it again as PDF and try once more.`);
+        }
+        if (pages !== 1) return show("err", `Your ${what} has ${pages} pages. Please upload a PDF with only 1 page.`);
+      }
     }
 
     $("send").disabled = true;

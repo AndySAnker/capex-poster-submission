@@ -8,18 +8,18 @@ Behind the scenes, everything lands in the organiser's Google Drive (private; sh
 
 ```
 CAPeX poster submissions 2026/
-  Posters/                              Hansen_Soren_poster.pdf ...
-  Flash slides/                         Hansen_Soren_flash.pdf ...
-  Flash presentation – Session I.pdf    all flash slides, in running order
-  Flash presentation – Session II.pdf
-  Flash presentation – all sessions.pdf  everyone who uploaded, incl. people not in the plan (at the end)
-  CAPeX posters – organisers            (Google Sheet)
-    Schedule   only the people who have uploaded, numbered in running order, with links
-    Plan       session and order for each presenter – edit to move or add people
-    Log        every upload
+  Posters/                                       Hansen_Soren_poster.pdf ...
+  Flash slides/                                  Hansen_Soren_flash.pdf ...
+  Flash presentation – Monday (Session I).pdf    Monday's flash slides, in running order
+  Flash presentation – Tuesday (Session II).pdf  Tuesday's flash slides, in running order
+  CAPeX posters – organisers                     (Google Sheet)
+    Uploaded?         everyone in the plan, per day, with ✓ or Missing for poster and flash slide
+    Updated schedule  only the people who have uploaded, numbered per day, with links
+    Plan              day and order for each presenter – edit to move or add people
+    Log               every upload
 ```
 
-The schedule and the two combined presentations refresh automatically every 5 minutes. Uploading again under the same name replaces the earlier file.
+Everything refreshes automatically every 5 minutes. Uploading again under the same name replaces the earlier file.
 
 ## Files
 
@@ -31,7 +31,7 @@ The schedule and the two combined presentations refresh automatically every 5 mi
 
 ## Running it
 
-- **Someone uploaded under a name that isn't in the plan:** they appear under "Not in the Plan tab" in the Schedule and at the end of "Flash presentation – all sessions". Add a row for them in the Plan tab (session I or II, an order number, first and last name). The next refresh puts them in the schedule and the presentation.
+- **Someone uploaded under a name that isn't in the plan:** they are added to the Plan tab automatically, at the end of the day with fewer presenters. Change the session (I = Monday, II = Tuesday) or order there to move them.
 - **Moving someone:** change their session or order in the Plan tab.
 - **Refreshing now:** in Apps Script, choose `refresh` and click Run.
 - **Closing uploads:** in Apps Script, go to Deploy → Manage deployments and archive the web app.

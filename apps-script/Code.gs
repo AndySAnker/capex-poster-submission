@@ -5,12 +5,14 @@
  *   CAPeX poster submissions 2026/
  *     Posters/                          Hansen_Soren_poster.pdf ...
  *     Flash slides/                     Hansen_Soren_flash.pdf ...
- *     Flash presentation – Session I.pdf    all flash slides in running order
- *     Flash presentation – Session II.pdf
- *     Flash presentation – all sessions.pdf  everyone, incl. people not in the plan (at the end)
+ *     Flash presentation – Monday (Session I).pdf     all Monday flash slides, in running order
+ *     Flash presentation – Tuesday (Session II).pdf
  *     CAPeX posters – organisers        (sheet)
- *       Schedule  only the people who have uploaded, numbered in running order, with links
- *       Plan      session and order for each presenter – edit this to move or add people
+ *       Uploaded?         everyone in the plan, per day, with ✓ or Missing for poster and flash slide
+ *       Updated schedule  only the people who have uploaded, numbered per day, with links
+ *       Plan      day/session and order for each presenter – edit this to move or add people.
+ *                 Someone who uploads but is not in the plan is added here automatically,
+ *                 at the end of the day with fewer presenters.
  *       Log       every upload
  * The schedule and the combined presentations are refreshed every 5 minutes.
  *
@@ -26,6 +28,7 @@ const PLAN = [];
 const PROPS = PropertiesService.getScriptProperties();
 const MAX_MB = { poster: 25, flash: 15 };
 const SESSIONS = ['I', 'II'];
+const DAY = { I: 'Monday (Session I)', II: 'Tuesday (Session II)' };
 
 /** Run once from the editor. Creates the folders, the sheet and the 5-minute refresh. */
 function setup() {
@@ -35,7 +38,7 @@ function setup() {
     const flash = root.createFolder('Flash slides');
     const ss = SpreadsheetApp.create('CAPeX posters – organisers');
     DriveApp.getFileById(ss.getId()).moveTo(root);
-    ss.getSheets()[0].setName('Schedule');
+    ss.getSheets()[0].setName('Uploaded?');
     const plan = ss.insertSheet('Plan');
     plan.appendRow(['Session (I or II)', 'Order', 'First name', 'Last name']);
     if (PLAN.length) plan.getRange(2, 1, PLAN.length, 4).setValues(PLAN);
@@ -112,7 +115,8 @@ async function refresh() {
       if (!m) continue;
       const key = m[1] + '_' + m[2];
       const p = people[key] = people[key] ||
-        { last: words(m[1]), all: words(m[1] + ' ' + m[2]), name: (m[2] + ' ' + m[1]).replace(/-/g, ' ') };
+        { last: words(m[1]), all: words(m[1] + ' ' + m[2]), name: (m[2] + ' ' + m[1]).replace(/-/g, ' '),
+          first: m[2].replace(/-/g, ' '), lastName: m[1].replace(/-/g, ' ') };
       p[kind] = f;
     }
   });
@@ -126,42 +130,70 @@ async function refresh() {
   pairs.sort((a, b) => b.score - a.score);
   pairs.forEach(x => { if (!x.r.person && !x.p.row) { x.r.person = x.p; x.p.row = x.r; } });
 
-  // Schedule sheet: only people who have uploaded.
-  // A clickable ✓ (a rich-text link works in every sheet language, unlike =HYPERLINK).
-  const link = f => {
-    const b = SpreadsheetApp.newRichTextValue().setText(f ? '✓' : '');
-    return (f ? b.setLinkUrl(f.getUrl()) : b).build();
-  };
-  const head = t => SpreadsheetApp.newRichTextValue().setText(t).build();
-  const rows = [['Session', '#', 'Name', head('Poster'), head('Flash slide')]];
-  const decks = {};
+  // Someone not in the plan: add them to the Plan tab, at the end of the day with fewer presenters.
+  const planSheet = ss.getSheetByName('Plan');
+  list.filter(p => !p.row).sort((a, b) => a.name.localeCompare(b.name)).forEach(p => {
+    const count = d => plan.filter(r => r.session === d).length;
+    const s = count('II') < count('I') ? 'II' : 'I';
+    const order = plan.filter(r => r.session === s && r.order < 1000).reduce((m, r) => Math.max(m, r.order), 0) + 1;
+    planSheet.appendRow([s, order, p.first, p.lastName]);
+    const r = { session: s, order, name: p.name, words: p.all, person: p };
+    plan.push(r);
+    p.row = r;
+  });
+  plan.sort((a, b) => a.order - b.order);
+
+  // Sheet tabs: "Uploaded?" (everyone, with what is missing) and "Updated schedule" (only uploaders).
+  const ok = f => SpreadsheetApp.newRichTextValue().setText('✓').setLinkUrl(f.getUrl()).build();
+  const red = SpreadsheetApp.newTextStyle().setForegroundColor('#c62828').setBold(true).build();
+  const missing = SpreadsheetApp.newRichTextValue().setText('Missing').setTextStyle(red).build();
+  const cell = f => f ? ok(f) : missing;
+  const text = t => SpreadsheetApp.newRichTextValue().setText(String(t)).build();
+  const stamp = 'Updated ' + Utilities.formatDate(new Date(), 'Europe/Copenhagen', 'yyyy-MM-dd HH:mm') + ' (refreshes every 5 minutes).';
+
+  const status = [], schedule = [], decks = {}, summary = [];
   SESSIONS.forEach(s => {
+    const day = plan.filter(r => r.session === s);
     decks[s] = [];
     let n = 0;
-    plan.filter(r => r.session === s && r.person).forEach(r => {
-      rows.push(['Session ' + s, ++n, r.name, link(r.person.poster), link(r.person.flash)]);
-      if (r.person.flash) decks[s].push(r.person.flash);
+    day.forEach(r => {
+      const pr = r.person || {};
+      status.push([DAY[s], r.name, cell(pr.poster), cell(pr.flash)]);
+      if (!r.person) return;
+      schedule.push([DAY[s], ++n, r.name, cell(pr.poster), cell(pr.flash)]);
+      if (pr.flash) decks[s].push(pr.flash);
     });
+    summary.push(DAY[s] + ': ' + day.filter(r => r.person && r.person.poster).length + ' of ' + day.length + ' posters, ' +
+      day.filter(r => r.person && r.person.flash).length + ' of ' + day.length + ' flash slides.');
   });
-  const extra = list.filter(p => !p.row).sort((a, b) => a.name.localeCompare(b.name));
-  extra.forEach(p => rows.push(['Not in the Plan tab', '', p.name, link(p.poster), link(p.flash)]));
-  // One presentation with everyone: Session I, Session II, then people not in the plan.
-  decks.all = decks.I.concat(decks.II, extra.filter(p => p.flash).map(p => p.flash));
-  const sh = ss.getSheetByName('Schedule');
-  sh.clear();
-  sh.getRange(1, 1, rows.length, 3).setValues(rows.map(r => r.slice(0, 3)));
-  sh.getRange(1, 4, rows.length, 2).setRichTextValues(rows.map(r => r.slice(3)));
-  sh.getRange(1, 1, 1, 5).setFontWeight('bold');
-  sh.setFrozenRows(1);
-  sh.getRange(rows.length + 2, 1).setValue('Updated ' + Utilities.formatDate(new Date(), 'Europe/Copenhagen', 'yyyy-MM-dd HH:mm') +
-    '. Refreshes every 5 minutes. People under "Not in the Plan tab" are at the end of "Flash presentation – all sessions";' +
-    ' add them to the Plan tab with a session and order to place them in a session.');
 
-  // Combined flash presentations, rebuilt only when something changed.
+  const write = (name, index, top, header, rows) => {
+    const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    ss.setActiveSheet(sh); ss.moveActiveSheet(index);
+    sh.clear();
+    const lines = top.concat(['']);
+    sh.getRange(1, 1, lines.length, 1).setValues(lines.map(t => [t]));
+    const all = [header].concat(rows), h = lines.length + 1;
+    sh.getRange(h, 1, all.length, all[0].length).setRichTextValues(all.map(r => r.map(c => typeof c === 'object' ? c : text(c))));
+    sh.getRange(h, 1, 1, header.length).setFontWeight('bold');
+    sh.setFrozenRows(h);
+    sh.autoResizeColumns(1, header.length);
+  };
+  write('Uploaded?', 1, ['Who has uploaded – everyone in the plan', stamp].concat(summary),
+    ['Day', 'Name', 'Poster', 'Flash slide'], status);
+  write('Updated schedule', 2, ['Updated schedule – only people who have uploaded', stamp,
+    'To move someone to the other day, change their session in the Plan tab.'],
+    ['Day', '#', 'Name', 'Poster', 'Flash slide'], schedule);
+  const oldTab = ss.getSheetByName('Schedule');
+  if (oldTab) ss.deleteSheet(oldTab);
+
+  // The two flash presentations, rebuilt only when something changed.
   const root = DriveApp.getFolderById(PROPS.getProperty('ROOT_ID'));
-  for (const s of SESSIONS.concat('all')) {
+  ['Flash presentation – Session I.pdf', 'Flash presentation – Session II.pdf', 'Flash presentation – all sessions.pdf']
+    .forEach(n => { const it = root.getFilesByName(n); while (it.hasNext()) it.next().setTrashed(true); }); // older names
+  for (const s of SESSIONS) {
     const sig = decks[s].map(f => f.getId() + f.getLastUpdated().getTime()).join(',');
-    const name = 'Flash presentation – ' + (s === 'all' ? 'all sessions' : 'Session ' + s) + '.pdf';
+    const name = 'Flash presentation – ' + DAY[s] + '.pdf';
     if (sig === PROPS.getProperty('DECK_' + s) && root.getFilesByName(name).hasNext()) continue;
     const old = root.getFilesByName(name);
     while (old.hasNext()) old.next().setTrashed(true);
@@ -171,7 +203,7 @@ async function refresh() {
     }
     PROPS.setProperty('DECK_' + s, sig);
   }
-  return rows.length - 1 + ' rows in the schedule';
+  return summary.join(' ');
 }
 
 /** First page of each PDF, in order, as one PDF (uses pdf-lib). */

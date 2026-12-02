@@ -12,6 +12,7 @@ CAPeX poster submissions 2026/
   Flash slides/                         Hansen_Soren_flash.pdf ...
   Flash presentation – Session I.pdf    all flash slides, in running order
   Flash presentation – Session II.pdf
+  Flash presentation – all sessions.pdf  everyone who uploaded, incl. people not in the plan (at the end)
   CAPeX posters – organisers            (Google Sheet)
     Schedule   only the people who have uploaded, numbered in running order, with links
     Plan       session and order for each presenter – edit to move or add people
@@ -30,7 +31,7 @@ The schedule and the two combined presentations refresh automatically every 5 mi
 
 ## Running it
 
-- **Someone uploaded under a name that isn't in the plan:** they appear under "Not in the Plan tab" in the Schedule. Add a row for them in the Plan tab (session I or II, an order number, first and last name). The next refresh puts them in the schedule and the presentation.
+- **Someone uploaded under a name that isn't in the plan:** they appear under "Not in the Plan tab" in the Schedule and at the end of "Flash presentation – all sessions". Add a row for them in the Plan tab (session I or II, an order number, first and last name). The next refresh puts them in the schedule and the presentation.
 - **Moving someone:** change their session or order in the Plan tab.
 - **Refreshing now:** in Apps Script, choose `refresh` and click Run.
 - **Closing uploads:** in Apps Script, go to Deploy → Manage deployments and archive the web app.

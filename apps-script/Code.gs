@@ -7,6 +7,7 @@
  *     Flash slides/                     Hansen_Soren_flash.pdf ...
  *     Flash presentation – Session I.pdf    all flash slides in running order
  *     Flash presentation – Session II.pdf
+ *     Flash presentation – all sessions.pdf  everyone, incl. people not in the plan (at the end)
  *     CAPeX posters – organisers        (sheet)
  *       Schedule  only the people who have uploaded, numbered in running order, with links
  *       Plan      session and order for each presenter – edit this to move or add people
@@ -142,8 +143,10 @@ async function refresh() {
       if (r.person.flash) decks[s].push(r.person.flash);
     });
   });
-  list.filter(p => !p.row).forEach(p =>
-    rows.push(['Not in the Plan tab', '', p.name, link(p.poster), link(p.flash)]));
+  const extra = list.filter(p => !p.row).sort((a, b) => a.name.localeCompare(b.name));
+  extra.forEach(p => rows.push(['Not in the Plan tab', '', p.name, link(p.poster), link(p.flash)]));
+  // One presentation with everyone: Session I, Session II, then people not in the plan.
+  decks.all = decks.I.concat(decks.II, extra.filter(p => p.flash).map(p => p.flash));
   const sh = ss.getSheetByName('Schedule');
   sh.clear();
   sh.getRange(1, 1, rows.length, 3).setValues(rows.map(r => r.slice(0, 3)));
@@ -151,13 +154,14 @@ async function refresh() {
   sh.getRange(1, 1, 1, 5).setFontWeight('bold');
   sh.setFrozenRows(1);
   sh.getRange(rows.length + 2, 1).setValue('Updated ' + Utilities.formatDate(new Date(), 'Europe/Copenhagen', 'yyyy-MM-dd HH:mm') +
-    '. People under "Not in the Plan tab": add them to the Plan tab with a session and order.');
+    '. Refreshes every 5 minutes. People under "Not in the Plan tab" are at the end of "Flash presentation – all sessions";' +
+    ' add them to the Plan tab with a session and order to place them in a session.');
 
   // Combined flash presentations, rebuilt only when something changed.
   const root = DriveApp.getFolderById(PROPS.getProperty('ROOT_ID'));
-  for (const s of SESSIONS) {
+  for (const s of SESSIONS.concat('all')) {
     const sig = decks[s].map(f => f.getId() + f.getLastUpdated().getTime()).join(',');
-    const name = 'Flash presentation – Session ' + s + '.pdf';
+    const name = 'Flash presentation – ' + (s === 'all' ? 'all sessions' : 'Session ' + s) + '.pdf';
     if (sig === PROPS.getProperty('DECK_' + s) && root.getFilesByName(name).hasNext()) continue;
     const old = root.getFilesByName(name);
     while (old.hasNext()) old.next().setTrashed(true);

@@ -1,10 +1,10 @@
 # CAPeX poster & flash-slide submission
 
-A single static page (GitHub Pages) where presenters at the 7th CAPeX Project Meeting (7–8 Dec 2026) upload their **poster PDF** and **flash slide**. Each upload is tied to a name:
+A single static page (GitHub Pages) where presenters at the 7th CAPeX Project Meeting (7–8 Dec 2026) upload their **poster** and **flash slide**, both as PDF. Each upload is tied to a name:
 
 - The presenter picks their name from a list, so the board / flash number is known.
 - The file is saved as `<board>_<Lastname>_poster.pdf` or `<board>_<Lastname>_flash.pdf`, for example `I-03_Elizarraras_flash.pdf`.
-- Every upload is logged in a Google Sheet with the time, name, poster title, T/X and a link to the file.
+- Every upload is logged in a Google Sheet with the time, name, poster title and a link to the file.
 - Uploading again replaces the earlier file. The old file goes to the Drive trash.
 - The page shows a "Received so far" table for each session.
 
@@ -16,7 +16,7 @@ GitHub Pages cannot store files, so the uploads go to a small **Google Apps Scri
 |---|---|
 | `index.html` | The page |
 | `presenters.js` | Board numbers and names. Edit this to add, remove or move a presenter |
-| `config.js` | Upload address, deadline and size limits |
+| `config.js` | Upload address, deadline text and size limits. The deadline is only shown; uploads are not blocked after it |
 | `apps-script/Code.gs` | The upload backend, to paste into Google Apps Script |
 
 ## Setup (about 10 minutes, once)

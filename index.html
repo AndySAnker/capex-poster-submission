@@ -74,8 +74,8 @@
     <h2>What to upload</h2>
     <ul class="facts">
       <li><b>Poster:</b> a PDF of your poster.</li>
-      <li><b>Flash slide:</b> ONE 16:9 slide for your 2-minute flash presentation, as PDF (preferred) or PPTX.</li>
-      <li><b>Deadline:</b> <span id="deadline"></span>.</li>
+      <li><b>Flash slide:</b> ONE 16:9 slide for your 2-minute flash presentation, as PDF.</li>
+      <li><b>Deadline:</b> <span id="deadline"></span>. Uploads stay open after the deadline, so late files are still received.</li>
       <li>Files are renamed automatically to your board number and last name. Uploading again replaces your earlier file.</li>
     </ul>
   </div>
@@ -90,17 +90,6 @@
     <label for="title">Poster title</label>
     <input type="text" id="title" maxlength="300" required>
 
-    <label for="tx">CAPeX theme or X-trail</label>
-    <select id="tx" required>
-      <option value="">Choose…</option>
-      <option>T1 – Materials Design &amp; Discovery</option>
-      <option>T2 – P2X Materials Acceleration Platform</option>
-      <option>T3 – Chemistry-Aware Digital Twin</option>
-      <option>X1 – Water Electrolysis</option>
-      <option>X2 – Liquid Fuels</option>
-      <option>X3 – Chemicals</option>
-      <option>X4 – Electrobiocatalysis</option>
-    </select>
 
     <div class="row">
       <div>
@@ -108,8 +97,8 @@
         <input type="file" id="poster" accept=".pdf,application/pdf">
       </div>
       <div>
-        <label for="flash">Flash slide <span class="hint">(PDF or PPTX)</span></label>
-        <input type="file" id="flash" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation">
+        <label for="flash">Flash slide <span class="hint">(PDF)</span></label>
+        <input type="file" id="flash" accept=".pdf,application/pdf">
       </div>
     </div>
     <p class="small">You can upload one file now and the other later.</p>
@@ -215,8 +204,7 @@
     if (!files.length) return show("err", "Please choose a poster file, a flash-slide file, or both.");
     for (const [kind, f, max] of files) {
       const ext = (f.name.split(".").pop() || "").toLowerCase();
-      if (kind === "poster" && ext !== "pdf") return show("err", "The poster must be a PDF.");
-      if (kind === "flash" && !["pdf", "pptx"].includes(ext)) return show("err", "The flash slide must be a PDF or PPTX.");
+      if (ext !== "pdf") return show("err", `The ${kind === "poster" ? "poster" : "flash slide"} must be a PDF.`);
       if (f.size > max * 1024 * 1024) return show("err", `The ${kind === "poster" ? "poster" : "flash slide"} is larger than ${max} MB. Please export a smaller file.`);
     }
 
@@ -230,7 +218,7 @@
         const ext = f.name.split(".").pop().toLowerCase();
         const payload = {
           code: $("code").value.trim(), board: p.board, first: p.first, last: p.last,
-          title: $("title").value.trim(), tx: $("tx").value, kind, ext,
+          title: $("title").value.trim(), kind, ext,
           originalName: f.name, data: await readB64(f)
         };
         let r;

@@ -17,8 +17,13 @@
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
   h1 { font-size: 1.6rem; margin: 0 0 16px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-  ol { padding-left: 20px; margin: 0; }
-  input[type=file] { width: 100%; font: inherit; color: var(--muted); margin-top: 8px; }
+  ol { padding-left: 20px; margin: 0 0 12px; }
+  label { display: block; font-weight: 600; margin: 12px 0 6px; }
+  textarea { width: 100%; height: 160px; padding: 8px 10px; font: 14px/1.4 ui-monospace, Menlo, Consolas, monospace;
+    color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  input[type=file] { width: 100%; font: inherit; color: var(--muted); }
   button { margin: 12px 12px 0 0; padding: 10px 16px; font: inherit; font-weight: 600; background: var(--accent);
     color: var(--accent-ink); border: 0; border-radius: 8px; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
@@ -31,56 +36,83 @@
   <h1>Build the flash-presentation decks</h1>
   <div class="card">
     <ol>
-      <li>In Google Drive, download the <b>Flash slides</b> folder and unzip it.</li>
-      <li>Select all the PDF files in it below.</li>
-      <li>Download one PDF per session. Slides are in board order (I-01, I-02 …), one page per presenter.</li>
+      <li>Paste the running order for each session, one name per line (e.g. the numbered lists from the presenter email).</li>
+      <li>In Google Drive, download the <b>Flash slides</b> folder, unzip it and select all the PDFs below.</li>
+      <li>Download one PDF per session, in the running order.</li>
     </ol>
+    <div class="row">
+      <div><label for="o1">Session I order</label><textarea id="o1" placeholder="I-01  First Last&#10;I-02  First Last"></textarea></div>
+      <div><label for="o2">Session II order</label><textarea id="o2" placeholder="II-01  First Last&#10;II-02  First Last"></textarea></div>
+    </div>
+    <label for="files">Flash-slide PDFs</label>
     <input type="file" id="files" accept=".pdf,application/pdf" multiple>
     <div>
       <button id="b1" disabled>Download Session I deck</button>
       <button id="b2" disabled>Download Session II deck</button>
     </div>
   </div>
-  <div class="card" id="out">No files selected yet.</div>
+  <div class="card" id="out">Paste the running order and select the files.</div>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="presenters.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const decks = {};
 
-$("files").addEventListener("change", async () => {
+// Names → lowercase ASCII words, so "Søren Ærø" matches "Soren_Aero".
+const words = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
+  .replace(/ø/gi, "o").replace(/æ/gi, "ae").replace(/å/gi, "a").replace(/['’`]/g, "").toLowerCase()
+  .replace(/\b(i|ii)-\d+\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+
+// Remember pasted orders in this browser only.
+for (const id of ["o1", "o2"]) {
+  try { $(id).value = localStorage.getItem("capex-" + id) || ""; } catch (e) {}
+  $(id).addEventListener("input", () => { try { localStorage.setItem("capex-" + id, $(id).value); } catch (e) {} build(); });
+}
+$("files").addEventListener("change", build);
+
+async function build() {
   const notes = [];
-  const bySession = { I: [], II: [] };
-  for (const f of $("files").files) {
-    const m = f.name.match(/^(I|II)-(\d{2})_.*\.pdf$/i);
-    if (m) bySession[m[1].toUpperCase()].push({ n: +m[2], f });
-    else if (/^NEW_/i.test(f.name)) notes.push(`Not on the list: ${f.name}. Rename it to a free number, e.g. I-27_${f.name.slice(4)}, and select the files again.`);
-    else notes.push(`Skipped (name not recognised): ${f.name}`);
-  }
+  // Uploaded files are named Last_First_flash.pdf
+  const files = [...$("files").files].map(f => {
+    const m = f.name.match(/^(.+?)_(.+)_flash(?: \(\d+\))?\.pdf$/i);
+    if (!m) { notes.push(`Skipped (not a flash-slide file): ${f.name}`); return null; }
+    return { f, last: words(m[1]), all: words(m[1] + " " + m[2]), used: false };
+  }).filter(Boolean);
+  if (!files.length) { $("out").textContent = "Paste the running order and select the files."; return; }
+
   const lines = [];
-  for (const s of ["I", "II"]) {
-    const items = bySession[s].sort((a, b) => a.n - b.n);
+  for (const [s, id] of [["I", "o1"], ["II", "o2"]]) {
+    const order = $(id).value.split("\n").map(l => l.trim()).filter(l => words(l).length);
     const deck = await PDFLib.PDFDocument.create();
-    for (const { f } of items) {
+    const missing = [];
+    for (const line of order) {
+      const w = words(line);
+      // A file matches when its whole last name is in the line; more shared words wins.
+      let best = null, score = 0;
+      for (const x of files) {
+        if (x.used || !x.last.every(t => w.includes(t))) continue;
+        const sc = x.all.filter(t => w.includes(t)).length;
+        if (sc > score) { best = x; score = sc; }
+      }
+      if (!best) { missing.push(line); continue; }
+      best.used = true;
       try {
-        const src = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
-        if (src.getPageCount() > 1) notes.push(`${f.name} has ${src.getPageCount()} pages; only the first is used.`);
+        const src = await PDFLib.PDFDocument.load(await best.f.arrayBuffer(), { ignoreEncryption: true });
+        if (src.getPageCount() > 1) notes.push(`${best.f.name} has ${src.getPageCount()} pages; only the first is used.`);
         const [page] = await deck.copyPages(src, [0]);
         deck.addPage(page);
-      } catch (e) { notes.push(`Could not read ${f.name}: ${e.message}`); }
+      } catch (e) { notes.push(`Could not read ${best.f.name}: ${e.message}`); }
     }
     decks[s] = deck.getPageCount() ? await deck.save() : null;
-    const have = new Set(items.map(i => i.n));
-    const missing = (window.PRESENTERS || []).filter(p => p.board.startsWith(s + "-") && !have.has(+p.board.split("-")[1]))
-      .map(p => `${p.board} ${p.first} ${p.last}`);
-    lines.push(`Session ${s}: ${deck.getPageCount()} slides.` + (missing.length ? ` Missing: ${missing.join(", ")}.` : ""));
+    if (order.length) lines.push(`Session ${s}: ${deck.getPageCount()} of ${order.length} slides.` + (missing.length ? `\nNo slide yet: ${missing.join("; ")}` : ""));
   }
+  const left = files.filter(x => !x.used).map(x => x.f.name);
+  if (left.length) notes.push(`Not in either running order (add the name to a list to include it): ${left.join(", ")}`);
   $("b1").disabled = !decks.I; $("b2").disabled = !decks.II;
-  $("out").textContent = lines.join("\n\n");
+  $("out").textContent = lines.join("\n\n") || "Paste the running order to build the decks.";
   if (notes.length) { const w = document.createElement("div"); w.className = "warn"; w.textContent = "\n" + notes.join("\n"); $("out").appendChild(w); }
-});
+}
 
 function download(s) {
   const a = document.createElement("a");

@@ -1,24 +1,19 @@
 /**
- * CAPeX poster & flash-slide submissions – Google Apps Script backend.
+ * CAPeX poster & flash-slide upload – Google Apps Script backend.
  *
- * Saves uploads into a Google Drive folder and logs every upload in a Google Sheet:
+ * Saves uploads in your Google Drive and logs each one in a sheet:
  *   CAPeX poster submissions 2026/
- *     Posters/        I-03_Elizarraras_poster.pdf ...
- *     Flash slides/   I-03_Elizarraras_flash.pdf ...
- *     Submission log  (sheet: time, board, name, kind, poster title, file, link)
+ *     Posters/        Hansen_Soren_poster.pdf ...
+ *     Flash slides/   Hansen_Soren_flash.pdf ...
+ *     Submission log  (time, first name, last name, kind, saved as, original file name, link)
  *
- * There is no deadline check: uploads are accepted until you undeploy the web app.
- *
- * Setup: see README.md. In short: paste this file into a new Apps Script project,
- * run setup() once, set ACCESS_CODE in Project Settings > Script properties,
- * then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+ * Setup: paste this file into a new Apps Script project, run setup() once, then
+ * Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
+ * There is no deadline check: uploads are accepted until you stop the web app.
  */
 
 const PROPS = PropertiesService.getScriptProperties();
 const MAX_MB = { poster: 25, flash: 15 };
-const MIME = {
-  pdf: 'application/pdf'
-};
 
 /** Run once from the editor. Creates the folders and the log sheet. */
 function setup() {
@@ -33,43 +28,32 @@ function setup() {
   DriveApp.getFileById(ss.getId()).moveTo(root);
   const sh = ss.getSheets()[0];
   sh.setName('Log');
-  sh.appendRow(['Time', 'Board', 'First name', 'Last name', 'Kind', 'Poster title', 'Saved as', 'Original file name', 'Link']);
+  sh.appendRow(['Time', 'First name', 'Last name', 'Kind', 'Saved as', 'Original file name', 'Link']);
   sh.setFrozenRows(1);
   sh.getRange('A:A').setNumberFormat('yyyy-mm-dd hh:mm');
-  PROPS.setProperties({
-    ROOT_ID: root.getId(), POSTERS_ID: posters.getId(), FLASH_ID: flash.getId(), SHEET_ID: ss.getId()
-  });
-  if (!PROPS.getProperty('ACCESS_CODE')) PROPS.setProperty('ACCESS_CODE', 'change-me');
+  PROPS.setProperties({ ROOT_ID: root.getId(), POSTERS_ID: posters.getId(), FLASH_ID: flash.getId(), SHEET_ID: ss.getId() });
   Logger.log('Folder: ' + root.getUrl());
-  Logger.log('Log sheet: ' + ss.getUrl());
-  Logger.log('Now set ACCESS_CODE under Project Settings > Script properties.');
 }
 
-/** Upload: one file per request. */
+/** One file per request. */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   let locked = false;
   try {
     const d = JSON.parse(e.postData.contents);
-    const code = String(PROPS.getProperty('ACCESS_CODE') || '');
-    if (!code || code === 'change-me') return out({ ok: false, error: 'Uploads are not open yet.' });
-    if (String(d.code || '').trim().toLowerCase() !== code.trim().toLowerCase()) {
-      return out({ ok: false, error: 'Wrong access code. Please use the code from the email.' });
-    }
-    const board = String(d.board || '');
-    // "I-03" for someone on the list; "NEW" for someone who wrote their own name.
-    if (!/^((I|II)-\d{2}|NEW)$/.test(board)) return out({ ok: false, error: 'Unknown board number.' });
+    const first = clean(d.first, 80), last = clean(d.last, 80);
+    if (!safe(first) || !safe(last)) return out({ ok: false, error: 'Please write your first and last name.' });
     const kind = d.kind === 'poster' || d.kind === 'flash' ? d.kind : null;
     if (!kind) return out({ ok: false, error: 'Unknown file type.' });
-    const ext = String(d.ext || '').toLowerCase();
-    if (ext !== 'pdf') return out({ ok: false, error: (kind === 'poster' ? 'The poster' : 'The flash slide') + ' must be a PDF.' });
     const bytes = Utilities.base64Decode(String(d.data || ''));
     if (!bytes.length) return out({ ok: false, error: 'The file is empty.' });
     if (bytes.length > MAX_MB[kind] * 1024 * 1024) return out({ ok: false, error: 'The file is larger than ' + MAX_MB[kind] + ' MB.' });
+    // Every PDF starts with "%PDF".
+    if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') {
+      return out({ ok: false, error: (kind === 'poster' ? 'The poster' : 'The flash slide') + ' must be a PDF.' });
+    }
 
-    const last = clean(d.last, 80), first = clean(d.first, 80);
-    if (!first || safeLast(last) === 'unknown') return out({ ok: false, error: 'Please give your first and last name.' });
-    const name = board + '_' + safeLast(last) + '_' + kind + '.' + ext;
+    const name = safe(last) + '_' + safe(first) + '_' + kind + '.pdf';
     const folder = DriveApp.getFolderById(PROPS.getProperty(kind === 'poster' ? 'POSTERS_ID' : 'FLASH_ID'));
 
     lock.waitLock(30000);
@@ -77,9 +61,9 @@ function doPost(e) {
     // A new upload replaces the earlier file with the same name (old file goes to Drive trash).
     const it = folder.getFilesByName(name);
     while (it.hasNext()) it.next().setTrashed(true);
-    const file = folder.createFile(Utilities.newBlob(bytes, MIME[ext], name));
+    const file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', name));
     SpreadsheetApp.openById(PROPS.getProperty('SHEET_ID')).getSheetByName('Log').appendRow([
-      new Date(), board, first, last, kind, clean(d.title, 300), name, clean(d.originalName, 200), file.getUrl()
+      new Date(), first, last, kind, name, clean(d.originalName, 200), file.getUrl()
     ]);
     return out({ ok: true, filename: name });
   } catch (err) {
@@ -87,25 +71,6 @@ function doPost(e) {
   } finally {
     if (locked) lock.releaseLock();
   }
-}
-
-/** Status for the "Received so far" table: which boards have a poster / flash slide. */
-function doGet(e) {
-  if (!e || !e.parameter || e.parameter.action !== 'status') return out({ ok: true });
-  const status = {};
-  [['poster', 'POSTERS_ID'], ['flash', 'FLASH_ID']].forEach(function (k) {
-    const id = PROPS.getProperty(k[1]);
-    if (!id) return;
-    const it = DriveApp.getFolderById(id).getFiles();
-    while (it.hasNext()) {
-      // Key: "I-03" for listed presenters, "NEW_Hansen" for people who wrote their own name.
-      const m = it.next().getName().match(/^((?:I|II)-\d{2})_|^(NEW_.+)_(?:poster|flash)\.pdf$/);
-      if (!m) continue;
-      const key = m[1] || m[2];
-      (status[key] = status[key] || {})[k[0]] = true;
-    }
-  });
-  return out({ ok: true, status: status });
 }
 
 function out(obj) {
@@ -118,8 +83,8 @@ function clean(s, n) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
-function safeLast(s) {
-  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '')
+function safe(s) {
+  return String(s).replace(/^'/, '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/ø/g, 'o').replace(/Ø/g, 'O').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae').replace(/å/g, 'a').replace(/Å/g, 'A')
-    .replace(/[^A-Za-z0-9 -]/g, '').trim().replace(/\s+/g, '-') || 'unknown';
+    .replace(/[^A-Za-z0-9 -]/g, '').trim().replace(/\s+/g, '-');
 }

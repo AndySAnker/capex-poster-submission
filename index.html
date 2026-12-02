@@ -23,22 +23,19 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; }
   h1 { font-size: 1.6rem; margin: 0 0 4px; }
-  h2 { font-size: 1.1rem; margin: 0 0 12px; }
   .sub { color: var(--muted); margin: 0 0 24px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-    padding: 20px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
   label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  .row:first-child label { margin-top: 0; }
   label .hint { font-weight: 400; color: var(--muted); }
-  select, input[type=text], input[type=password] { width: 100%; padding: 10px 12px; font: inherit;
-    color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
+  input[type=text] { width: 100%; padding: 10px 12px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--line); border-radius: 8px; }
   input[type=file] { width: 100%; font: inherit; color: var(--muted); }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
-  .who { display: none; margin-top: 12px; padding: 12px 14px; border-radius: 8px; background: var(--chip); }
-  .who b { font-variant-numeric: tabular-nums; }
-  button { margin-top: 20px; width: 100%; padding: 12px; font: inherit; font-weight: 600;
+  button { margin-top: 24px; width: 100%; padding: 12px; font: inherit; font-weight: 600;
     background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; cursor: pointer; }
   button:disabled { opacity: .55; cursor: default; }
   .msg { margin-top: 16px; padding: 12px 14px; border-radius: 8px; display: none; white-space: pre-line; }
@@ -48,55 +45,21 @@
   .banner { background: var(--warn-bg); color: var(--warn); padding: 10px 14px; border-radius: 8px;
     margin-bottom: 20px; display: none; }
   progress { width: 100%; height: 8px; margin-top: 12px; display: none; }
-  ul.facts { margin: 0; padding-left: 20px; }
-  ul.facts li { margin: 2px 0; }
-  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-  th { color: var(--muted); font-weight: 600; }
-  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; width: 4.5em; }
-  td.c { text-align: center; width: 4.5em; }
-  .yes { color: var(--ok); font-weight: 700; }
-  .no { color: var(--muted); }
-  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-  .tabs button { margin: 0; width: auto; padding: 6px 12px; background: var(--chip); color: var(--text); font-weight: 500; }
-  .tabs button.on { background: var(--accent); color: var(--accent-ink); }
   .small { font-size: .9rem; color: var(--muted); }
 </style>
 </head>
 <body>
 <main>
-  <h1>CAPeX poster &amp; flash-slide submission</h1>
-  <p class="sub">7th CAPeX Project Meeting, 7–8 December 2026, DTU Meeting Center (Glassalen)</p>
+  <h1>CAPeX poster &amp; flash-slide upload</h1>
+  <p class="sub">7th CAPeX Project Meeting, 7–8 December 2026. Please upload your poster and your one-slide flash presentation, both as PDF, by <span id="deadline"></span>.</p>
 
   <div class="banner" id="demo">Demo mode: no upload address is set in <code>config.js</code>, so nothing is uploaded.</div>
 
-  <div class="card">
-    <h2>What to upload</h2>
-    <ul class="facts">
-      <li><b>Poster:</b> a PDF of your poster.</li>
-      <li><b>Flash slide:</b> ONE 16:9 slide for your 2-minute flash presentation, as PDF.</li>
-      <li><b>Deadline:</b> <span id="deadline"></span>. Uploads stay open after the deadline, so late files are still received.</li>
-      <li>Not on the list? Choose "My name is not on the list" at the bottom of the name menu and write your name.</li>
-      <li>Files are renamed automatically to your board number and last name. Uploading again replaces your earlier file.</li>
-    </ul>
-  </div>
-
-  <form class="card" id="form" autocomplete="off">
-    <h2>Your submission</h2>
-
-    <label for="who">Your name</label>
-    <select id="who" required><option value="">Choose your name…</option></select>
-    <div id="newBox" style="display:none">
-      <div class="row">
-        <div><label for="nFirst">First name</label><input type="text" id="nFirst" maxlength="80"></div>
-        <div><label for="nLast">Last name</label><input type="text" id="nLast" maxlength="80"></div>
-      </div>
+  <form class="card" id="form" autocomplete="on">
+    <div class="row">
+      <div><label for="first">First name</label><input type="text" id="first" maxlength="80" autocomplete="given-name" required></div>
+      <div><label for="last">Last name</label><input type="text" id="last" maxlength="80" autocomplete="family-name" required></div>
     </div>
-    <div class="who" id="whoBox"></div>
-
-    <label for="title">Poster title</label>
-    <input type="text" id="title" maxlength="300" required>
-
 
     <div class="row">
       <div>
@@ -104,130 +67,61 @@
         <input type="file" id="poster" accept=".pdf,application/pdf">
       </div>
       <div>
-        <label for="flash">Flash slide <span class="hint">(PDF)</span></label>
+        <label for="flash">Flash slide <span class="hint">(PDF, one 16:9 slide)</span></label>
         <input type="file" id="flash" accept=".pdf,application/pdf">
       </div>
     </div>
-    <p class="small">You can upload one file now and the other later.</p>
-
-    <label for="code">Access code <span class="hint">(from the email from Andy and Miguel)</span></label>
-    <input type="password" id="code" required>
+    <p class="small">You can upload one now and the other later. Uploading again replaces your earlier file.</p>
 
     <button type="submit" id="send">Upload</button>
     <progress id="bar" max="100" value="0"></progress>
     <div class="msg" id="msg"></div>
   </form>
 
-  <div class="card">
-    <h2>Received so far</h2>
-    <div class="tabs" id="tabs">
-      <button type="button" data-s="I" class="on">Session I – Mon 7 Dec</button>
-      <button type="button" data-s="II">Session II – Tue 8 Dec</button>
-    </div>
-    <table>
-      <thead><tr><th>#</th><th>Name</th><th class="c">Poster</th><th class="c">Flash</th></tr></thead>
-      <tbody id="list"></tbody>
-    </table>
-    <p class="small" id="statusNote"></p>
-  </div>
-
   <p class="small">Questions: write to Andy and Miguel, the poster session chairs.</p>
 </main>
 
 <script src="config.js"></script>
-<script src="presenters.js"></script>
 <script>
 (function () {
-  const C = window.CONFIG || {}, P = window.PRESENTERS || [];
+  const C = window.CONFIG || {};
   const $ = id => document.getElementById(id);
   const demo = !C.endpoint;
-  let status = {}, session = "I";
-
   $("deadline").textContent = C.deadline || "";
   if (demo) $("demo").style.display = "block";
 
-  const sess = b => b.startsWith("II-") ? "II" : "I";
-  const sessLabel = s => s === "I" ? "Session I – Monday 7 December" : "Session II – Tuesday 8 December";
-  const safeLast = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
+  const safe = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/ø/g, "o").replace(/Ø/g, "O").replace(/æ/g, "ae").replace(/Æ/g, "Ae").replace(/å/g, "a").replace(/Å/g, "A")
     .replace(/[^A-Za-z0-9 -]/g, "").trim().replace(/\s+/g, "-");
+  const show = (kind, text) => { const m = $("msg"); m.className = "msg " + kind; m.textContent = text; };
 
-  // Name dropdown, grouped by session
-  for (const s of ["I", "II"]) {
-    const g = document.createElement("optgroup");
-    g.label = sessLabel(s);
-    P.filter(p => sess(p.board) === s)
-     .slice().sort((a, b) => (a.last + a.first).localeCompare(b.last + b.first))
-     .forEach(p => {
-       const o = document.createElement("option");
-       o.value = p.board;
-       o.textContent = `${p.last}, ${p.first}  (${p.board})`;
-       g.appendChild(o);
-     });
-    $("who").appendChild(g);
-  }
-  const NEW = "__new";
-  { const o = document.createElement("option"); o.value = NEW; o.textContent = "My name is not on the list – I will write it"; $("who").appendChild(o); }
+  const readB64 = file => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(",")[1] || "");
+    r.onerror = () => rej(new Error("Could not read " + file.name));
+    r.readAsDataURL(file);
+  });
 
-  // Someone not on the list gets board "NEW"; the chairs give them a number later.
-  const person = () => {
-    if ($("who").value !== NEW) return P.find(p => p.board === $("who").value);
-    const first = $("nFirst").value.trim(), last = $("nLast").value.trim();
-    return first && safeLast(last) ? { board: "NEW", first, last } : null;
-  };
-  const key = p => p.board === "NEW" ? "NEW_" + safeLast(p.last) : p.board;
-
-  function updateWho() {
-    const isNew = $("who").value === NEW;
-    $("newBox").style.display = isNew ? "block" : "none";
-    ["nFirst", "nLast"].forEach(id => $(id).required = isNew);
-    const p = person(), box = $("whoBox");
-    if (!p) { box.style.display = "none"; return; }
-    box.innerHTML = "";
-    const add = (t, b) => { const s = document.createElement(b ? "b" : "span"); s.textContent = t; box.appendChild(s); };
-    if (p.board === "NEW") add("Andy and Miguel will give you a board and flash number. ");
-    else { add("Board and flash number: "); add(p.board, true); add(` · ${sessLabel(sess(p.board))}. `); }
-    add("Your files will be saved as ");
-    add(`${p.board}_${safeLast(p.last)}_poster.pdf`, true); add(" and "); add(`${p.board}_${safeLast(p.last)}_flash.pdf`, true); add(".");
-    box.style.display = "block";
-  }
-  $("who").addEventListener("change", updateWho);
-  ["nFirst", "nLast"].forEach(id => $(id).addEventListener("input", updateWho));
-
-  function show(kind, text) { const m = $("msg"); m.className = "msg " + kind; m.textContent = text; }
-
-  function readB64(file) {
-    return new Promise((res, rej) => {
-      const r = new FileReader();
-      r.onload = () => res(String(r.result).split(",")[1] || "");
-      r.onerror = () => rej(new Error("Could not read " + file.name));
-      r.readAsDataURL(file);
-    });
-  }
-
-  function post(body, onProgress) {
-    return new Promise((res, rej) => {
-      const x = new XMLHttpRequest();
-      x.open("POST", C.endpoint);
-      x.setRequestHeader("Content-Type", "text/plain;charset=utf-8"); // simple request: no CORS preflight
-      x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
-      x.onload = () => { try { res(JSON.parse(x.responseText)); } catch (e) { rej(new Error("Unexpected reply from the server.")); } };
-      x.onerror = () => rej(new Error("Network error. Check your connection and try again."));
-      x.send(body);
-    });
-  }
+  const post = (body, onProgress) => new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", C.endpoint);
+    x.setRequestHeader("Content-Type", "text/plain;charset=utf-8"); // simple request: no CORS preflight
+    x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onload = () => { try { res(JSON.parse(x.responseText)); } catch (e) { rej(new Error("Unexpected reply from the server.")); } };
+    x.onerror = () => rej(new Error("Network error. Check your connection and try again."));
+    x.send(body);
+  });
 
   $("form").addEventListener("submit", async ev => {
     ev.preventDefault();
-    const p = person();
-    const files = [["poster", $("poster").files[0], C.maxPosterMB || 25], ["flash", $("flash").files[0], C.maxFlashMB || 15]]
-      .filter(f => f[1]);
-    if (!p) return show("err", $("who").value === NEW ? "Please write your first and last name." : "Please choose your name.");
-    if (!files.length) return show("err", "Please choose a poster file, a flash-slide file, or both.");
+    const first = $("first").value.trim(), last = $("last").value.trim();
+    if (!safe(first) || !safe(last)) return show("err", "Please write your first and last name.");
+    const files = [["poster", $("poster").files[0], C.maxPosterMB || 25], ["flash", $("flash").files[0], C.maxFlashMB || 15]].filter(f => f[1]);
+    if (!files.length) return show("err", "Please choose your poster, your flash slide, or both.");
     for (const [kind, f, max] of files) {
-      const ext = (f.name.split(".").pop() || "").toLowerCase();
-      if (ext !== "pdf") return show("err", `The ${kind === "poster" ? "poster" : "flash slide"} must be a PDF.`);
-      if (f.size > max * 1024 * 1024) return show("err", `The ${kind === "poster" ? "poster" : "flash slide"} is larger than ${max} MB. Please export a smaller file.`);
+      const what = kind === "poster" ? "poster" : "flash slide";
+      if (!/\.pdf$/i.test(f.name)) return show("err", `The ${what} must be a PDF.`);
+      if (f.size > max * 1024 * 1024) return show("err", `The ${what} is larger than ${max} MB. Please export a smaller file.`);
     }
 
     $("send").disabled = true;
@@ -237,27 +131,20 @@
       for (let i = 0; i < files.length; i++) {
         const [kind, f] = files[i];
         show("info", `Uploading ${kind === "poster" ? "poster" : "flash slide"}…`);
-        const ext = f.name.split(".").pop().toLowerCase();
-        const payload = {
-          code: $("code").value.trim(), board: p.board, first: p.first, last: p.last,
-          title: $("title").value.trim(), kind, ext,
-          originalName: f.name, data: await readB64(f)
-        };
+        const payload = { first, last, kind, originalName: f.name, data: await readB64(f) };
         let r;
         if (demo) {
-          await new Promise(s => setTimeout(s, 600)); bar.value = 100 * (i + 1) / files.length;
-          r = { ok: true, filename: `${p.board}_${safeLast(p.last)}_${kind}.${ext}` };
+          await new Promise(s => setTimeout(s, 500)); bar.value = 100 * (i + 1) / files.length;
+          r = { ok: true, filename: `${safe(last)}_${safe(first)}_${kind}.pdf` };
         } else {
           r = await post(JSON.stringify(payload), frac => bar.value = 100 * (i + frac) / files.length);
         }
         if (!r.ok) throw new Error(r.error || "Upload failed.");
         done.push(r.filename);
-        status[key(p)] = Object.assign(status[key(p)] || {}, { [kind]: true });
       }
       bar.value = 100;
-      show("ok", `Thank you, ${p.first}! Received:\n${done.join("\n")}` + (demo ? "\n(Demo mode: nothing was actually uploaded.)" : ""));
+      show("ok", `Thank you, ${first}! Received:\n${done.join("\n")}` + (demo ? "\n(Demo mode: nothing was actually uploaded.)" : ""));
       $("poster").value = ""; $("flash").value = "";
-      render();
     } catch (e) {
       show("err", (done.length ? `Received: ${done.join(", ")}\n` : "") + e.message);
     } finally {
@@ -265,41 +152,6 @@
       setTimeout(() => bar.style.display = "none", 800);
     }
   });
-
-  function render() {
-    const tb = $("list"); tb.innerHTML = "";
-    P.filter(p => sess(p.board) === session).forEach(p => {
-      const s = status[p.board] || {};
-      const tr = document.createElement("tr");
-      const td = (t, cls) => { const c = document.createElement("td"); if (cls) c.className = cls; c.textContent = t; tr.appendChild(c); return c; };
-      td(p.board, "n"); td(`${p.first} ${p.last}`);
-      td(s.poster ? "✓" : "–", "c " + (s.poster ? "yes" : "no"));
-      td(s.flash ? "✓" : "–", "c " + (s.flash ? "yes" : "no"));
-      tb.appendChild(tr);
-    });
-    const all = P.filter(p => sess(p.board) === session);
-    const nP = all.filter(p => (status[p.board] || {}).poster).length, nF = all.filter(p => (status[p.board] || {}).flash).length;
-    const extra = Object.keys(status).filter(k => k.startsWith("NEW_")).map(k => k.slice(4).replace(/-/g, " "));
-    $("statusNote").textContent = `${sessLabel(session)}: ${nP} of ${all.length} posters and ${nF} of ${all.length} flash slides received.`
-      + (extra.length ? ` Also received from people not on the list: ${extra.join(", ")}.` : "");
-  }
-
-  $("tabs").addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    session = b.dataset.s;
-    [...$("tabs").children].forEach(x => x.classList.toggle("on", x === b));
-    render();
-  });
-
-  async function loadStatus() {
-    if (demo) return render();
-    try {
-      const r = await fetch(C.endpoint + "?action=status", { redirect: "follow" }).then(r => r.json());
-      if (r && r.ok) status = r.status || {};
-    } catch (e) { $("statusNote").textContent = "Could not load the list of received files."; }
-    render();
-  }
-  render(); loadStatus();
 })();
 </script>
 </body>

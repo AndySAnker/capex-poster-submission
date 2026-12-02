@@ -57,7 +57,8 @@ function doPost(e) {
       return out({ ok: false, error: 'Wrong access code. Please use the code from the email.' });
     }
     const board = String(d.board || '');
-    if (!/^(I|II)-\d{2}$/.test(board)) return out({ ok: false, error: 'Unknown board number.' });
+    // "I-03" for someone on the list; "NEW" for someone who wrote their own name.
+    if (!/^((I|II)-\d{2}|NEW)$/.test(board)) return out({ ok: false, error: 'Unknown board number.' });
     const kind = d.kind === 'poster' || d.kind === 'flash' ? d.kind : null;
     if (!kind) return out({ ok: false, error: 'Unknown file type.' });
     const ext = String(d.ext || '').toLowerCase();
@@ -67,17 +68,15 @@ function doPost(e) {
     if (bytes.length > MAX_MB[kind] * 1024 * 1024) return out({ ok: false, error: 'The file is larger than ' + MAX_MB[kind] + ' MB.' });
 
     const last = clean(d.last, 80), first = clean(d.first, 80);
+    if (!first || safeLast(last) === 'unknown') return out({ ok: false, error: 'Please give your first and last name.' });
     const name = board + '_' + safeLast(last) + '_' + kind + '.' + ext;
     const folder = DriveApp.getFolderById(PROPS.getProperty(kind === 'poster' ? 'POSTERS_ID' : 'FLASH_ID'));
 
     lock.waitLock(30000);
     locked = true;
-    // A new upload replaces the earlier one from the same board (old file goes to Drive trash).
-    const it = folder.getFiles();
-    while (it.hasNext()) {
-      const f = it.next();
-      if (f.getName().indexOf(board + '_') === 0) f.setTrashed(true);
-    }
+    // A new upload replaces the earlier file with the same name (old file goes to Drive trash).
+    const it = folder.getFilesByName(name);
+    while (it.hasNext()) it.next().setTrashed(true);
     const file = folder.createFile(Utilities.newBlob(bytes, MIME[ext], name));
     SpreadsheetApp.openById(PROPS.getProperty('SHEET_ID')).getSheetByName('Log').appendRow([
       new Date(), board, first, last, kind, clean(d.title, 300), name, clean(d.originalName, 200), file.getUrl()
@@ -99,8 +98,11 @@ function doGet(e) {
     if (!id) return;
     const it = DriveApp.getFolderById(id).getFiles();
     while (it.hasNext()) {
-      const m = it.next().getName().match(/^((?:I|II)-\d{2})_/);
-      if (m) (status[m[1]] = status[m[1]] || {})[k[0]] = true;
+      // Key: "I-03" for listed presenters, "NEW_Hansen" for people who wrote their own name.
+      const m = it.next().getName().match(/^((?:I|II)-\d{2})_|^(NEW_.+)_(?:poster|flash)\.pdf$/);
+      if (!m) continue;
+      const key = m[1] || m[2];
+      (status[key] = status[key] || {})[k[0]] = true;
     }
   });
   return out({ ok: true, status: status });

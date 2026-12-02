@@ -76,6 +76,7 @@
       <li><b>Poster:</b> a PDF of your poster.</li>
       <li><b>Flash slide:</b> ONE 16:9 slide for your 2-minute flash presentation, as PDF.</li>
       <li><b>Deadline:</b> <span id="deadline"></span>. Uploads stay open after the deadline, so late files are still received.</li>
+      <li>Not on the list? Choose "My name is not on the list" at the bottom of the name menu and write your name.</li>
       <li>Files are renamed automatically to your board number and last name. Uploading again replaces your earlier file.</li>
     </ul>
   </div>
@@ -85,6 +86,12 @@
 
     <label for="who">Your name</label>
     <select id="who" required><option value="">Choose your name…</option></select>
+    <div id="newBox" style="display:none">
+      <div class="row">
+        <div><label for="nFirst">First name</label><input type="text" id="nFirst" maxlength="80"></div>
+        <div><label for="nLast">Last name</label><input type="text" id="nLast" maxlength="80"></div>
+      </div>
+    </div>
     <div class="who" id="whoBox"></div>
 
     <label for="title">Poster title</label>
@@ -159,18 +166,33 @@
      });
     $("who").appendChild(g);
   }
-  const person = () => P.find(p => p.board === $("who").value);
+  const NEW = "__new";
+  { const o = document.createElement("option"); o.value = NEW; o.textContent = "My name is not on the list – I will write it"; $("who").appendChild(o); }
 
-  $("who").addEventListener("change", () => {
+  // Someone not on the list gets board "NEW"; the chairs give them a number later.
+  const person = () => {
+    if ($("who").value !== NEW) return P.find(p => p.board === $("who").value);
+    const first = $("nFirst").value.trim(), last = $("nLast").value.trim();
+    return first && safeLast(last) ? { board: "NEW", first, last } : null;
+  };
+  const key = p => p.board === "NEW" ? "NEW_" + safeLast(p.last) : p.board;
+
+  function updateWho() {
+    const isNew = $("who").value === NEW;
+    $("newBox").style.display = isNew ? "block" : "none";
+    ["nFirst", "nLast"].forEach(id => $(id).required = isNew);
     const p = person(), box = $("whoBox");
     if (!p) { box.style.display = "none"; return; }
     box.innerHTML = "";
     const add = (t, b) => { const s = document.createElement(b ? "b" : "span"); s.textContent = t; box.appendChild(s); };
-    add("Board and flash number: "); add(p.board, true);
-    add(` · ${sessLabel(sess(p.board))}. Your files will be saved as `);
+    if (p.board === "NEW") add("Andy and Miguel will give you a board and flash number. ");
+    else { add("Board and flash number: "); add(p.board, true); add(` · ${sessLabel(sess(p.board))}. `); }
+    add("Your files will be saved as ");
     add(`${p.board}_${safeLast(p.last)}_poster.pdf`, true); add(" and "); add(`${p.board}_${safeLast(p.last)}_flash.pdf`, true); add(".");
     box.style.display = "block";
-  });
+  }
+  $("who").addEventListener("change", updateWho);
+  ["nFirst", "nLast"].forEach(id => $(id).addEventListener("input", updateWho));
 
   function show(kind, text) { const m = $("msg"); m.className = "msg " + kind; m.textContent = text; }
 
@@ -200,7 +222,7 @@
     const p = person();
     const files = [["poster", $("poster").files[0], C.maxPosterMB || 25], ["flash", $("flash").files[0], C.maxFlashMB || 15]]
       .filter(f => f[1]);
-    if (!p) return show("err", "Please choose your name.");
+    if (!p) return show("err", $("who").value === NEW ? "Please write your first and last name." : "Please choose your name.");
     if (!files.length) return show("err", "Please choose a poster file, a flash-slide file, or both.");
     for (const [kind, f, max] of files) {
       const ext = (f.name.split(".").pop() || "").toLowerCase();
@@ -230,7 +252,7 @@
         }
         if (!r.ok) throw new Error(r.error || "Upload failed.");
         done.push(r.filename);
-        status[p.board] = Object.assign(status[p.board] || {}, { [kind]: true });
+        status[key(p)] = Object.assign(status[key(p)] || {}, { [kind]: true });
       }
       bar.value = 100;
       show("ok", `Thank you, ${p.first}! Received:\n${done.join("\n")}` + (demo ? "\n(Demo mode: nothing was actually uploaded.)" : ""));
@@ -257,7 +279,9 @@
     });
     const all = P.filter(p => sess(p.board) === session);
     const nP = all.filter(p => (status[p.board] || {}).poster).length, nF = all.filter(p => (status[p.board] || {}).flash).length;
-    $("statusNote").textContent = `${sessLabel(session)}: ${nP} of ${all.length} posters and ${nF} of ${all.length} flash slides received.`;
+    const extra = Object.keys(status).filter(k => k.startsWith("NEW_")).map(k => k.slice(4).replace(/-/g, " "));
+    $("statusNote").textContent = `${sessLabel(session)}: ${nP} of ${all.length} posters and ${nF} of ${all.length} flash slides received.`
+      + (extra.length ? ` Also received from people not on the list: ${extra.join(", ")}.` : "");
   }
 
   $("tabs").addEventListener("click", e => {

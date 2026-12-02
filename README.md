@@ -1,0 +1,38 @@
+# CAPeX poster & flash-slide submission
+
+A single static page (GitHub Pages) where presenters at the 7th CAPeX Project Meeting (7–8 Dec 2026) upload their **poster PDF** and **flash slide**. Each upload is tied to a name:
+
+- The presenter picks their name from a list, so the board / flash number is known.
+- The file is saved as `<board>_<Lastname>_poster.pdf` or `<board>_<Lastname>_flash.pdf`, for example `I-03_Elizarraras_flash.pdf`.
+- Every upload is logged in a Google Sheet with the time, name, poster title, T/X and a link to the file.
+- Uploading again replaces the earlier file. The old file goes to the Drive trash.
+- The page shows a "Received so far" table for each session.
+
+GitHub Pages cannot store files, so the uploads go to a small **Google Apps Script** that saves them in your Google Drive. It is free and needs no server.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The page |
+| `presenters.js` | Board numbers and names. Edit this to add, remove or move a presenter |
+| `config.js` | Upload address, deadline and size limits |
+| `apps-script/Code.gs` | The upload backend, to paste into Google Apps Script |
+
+## Setup (about 10 minutes, once)
+
+1. Go to <https://script.google.com>, click **New project**, delete the sample code and paste in `apps-script/Code.gs`. Name the project, e.g. "CAPeX submissions".
+2. Choose `setup` in the function menu and click **Run**. Approve the access request; it is your own script. The log shows links to the new Drive folder and the log sheet.
+3. Open **Project Settings** (gear icon), then **Script properties**. Set `ACCESS_CODE` to the code you will put in the email to presenters. Uploads are refused until it is changed from `change-me`.
+4. Click **Deploy → New deployment → Web app**. Set *Execute as* to **Me** and *Who has access* to **Anyone**, then click **Deploy**. Copy the web-app URL, which ends in `/exec`.
+5. Paste that URL into `config.js` as `endpoint`, then commit and push. The page leaves demo mode.
+6. Test it: upload a small PDF under your own name, check that it appears in the Drive folder and the log sheet, then delete the test file and the test row in the log.
+
+If you change `Code.gs` later, use **Deploy → Manage deployments → Edit → New version**. The URL stays the same.
+
+## Notes
+
+- **Limits:** posters up to 25 MB and flash slides up to 15 MB. Apps Script accepts requests up to about 50 MB.
+- **Who can upload:** anyone with the page link *and* the access code. Names are chosen from the list, so a typo in someone's name can't create a stray file.
+- **What is public:** the page and this repository show names and board numbers only. No email addresses. The uploaded files and the log stay in your Google Drive.
+- **Changes to the list:** edit `presenters.js`, then commit and push. The site updates within a minute or two.

@@ -32,6 +32,7 @@ Everything refreshes automatically every 5 minutes. Uploading again under the sa
 ## Running it
 
 - **Someone uploaded under a name that isn't in the plan:** they are added to the Plan tab automatically, at the end of the day with fewer presenters. Change the session (I = Monday, II = Tuesday) or order there to move them.
+- **Someone with several posters:** they add a number to their name, e.g. last name "Jakobsen 1", "Jakobsen 2", "Jakobsen 3" (same number on a poster and its flash slide). The uploads are grouped at that person's place and shown one after another as (1), (2), (3) in the schedule and the presentation.
 - **Moving someone:** change their session or order in the Plan tab.
 - **Refreshing now:** in Apps Script, choose `refresh` and click Run.
 - **Closing uploads:** in Apps Script, go to Deploy → Manage deployments and archive the web app.

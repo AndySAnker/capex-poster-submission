@@ -120,12 +120,35 @@ async function refresh() {
       p[kind] = f;
     }
   });
-  const list = Object.keys(people).map(k => people[k]);
+  // A number in the name marks one of several posters by the same person ("Jakobsen 1", "Jakobsen 2", ...).
+  // Uploads that differ only by that number form one group, shown one after another at that person's place.
+  const isNum = t => /^\d+$/.test(t);
+  const strip = t => t.split(/\s+/).filter(w => w && !isNum(w)).join(' ');
+  const groups = {};
+  Object.keys(people).forEach(k => {
+    const p = people[k];
+    const nums = p.all.filter(isNum);
+    p.part = nums.length ? Number(nums[0]) : 0;
+    const base = p.all.filter(t => !isNum(t));
+    const key = base.slice().sort().join(' ');
+    const g = groups[key] = groups[key] || { last: p.last.filter(t => !isNum(t)), all: base, byPart: {},
+      first: strip(p.first), lastName: strip(p.lastName) };
+    const e = g.byPart[p.part] = g.byPart[p.part] || { part: p.part };
+    if (p.poster) e.poster = p.poster;
+    if (p.flash) e.flash = p.flash;
+  });
+  const list = Object.keys(groups).map(k => groups[k]);
+  list.forEach(g => {
+    g.parts = Object.keys(g.byPart).map(k => g.byPart[k]).sort((a, b) => a.part - b.part);
+    g.name = (g.first + ' ' + g.lastName).trim();
+    if (!g.last.length) g.last = g.all;
+  });
 
   // Match uploads to plan rows: the whole last name must appear; more shared words wins.
   const pairs = [];
   plan.forEach(r => list.forEach(p => {
-    if (p.last.every(t => r.words.indexOf(t) >= 0)) pairs.push({ r, p, score: p.all.filter(t => r.words.indexOf(t) >= 0).length });
+    if (p.last.length && p.last.every(t => r.words.indexOf(t) >= 0))
+      pairs.push({ r, p, score: p.all.filter(t => r.words.indexOf(t) >= 0).length });
   }));
   pairs.sort((a, b) => b.score - a.score);
   pairs.forEach(x => { if (!x.r.person && !x.p.row) { x.r.person = x.p; x.p.row = x.r; } });
@@ -157,14 +180,18 @@ async function refresh() {
     decks[s] = [];
     let n = 0;
     day.forEach(r => {
-      const pr = r.person || {};
-      status.push([DAY[s], r.name, cell(pr.poster), cell(pr.flash)]);
-      if (!r.person) return;
-      schedule.push([DAY[s], ++n, r.name, cell(pr.poster), cell(pr.flash)]);
-      if (pr.flash) decks[s].push(pr.flash);
+      if (!r.person) { status.push([DAY[s], r.name, missing, missing]); return; }
+      const parts = r.person.parts;
+      parts.forEach((pr, i) => {
+        const name = parts.length > 1 ? r.name + ' (' + (pr.part || i + 1) + ')' : r.name;
+        status.push([DAY[s], name, cell(pr.poster), cell(pr.flash)]);
+        schedule.push([DAY[s], ++n, name, cell(pr.poster), cell(pr.flash)]);
+        if (pr.flash) decks[s].push(pr.flash);
+      });
     });
-    summary.push(DAY[s] + ': ' + day.filter(r => r.person && r.person.poster).length + ' of ' + day.length + ' posters, ' +
-      day.filter(r => r.person && r.person.flash).length + ' of ' + day.length + ' flash slides.');
+    const has = kind => day.filter(r => r.person && r.person.parts.some(pr => pr[kind])).length;
+    summary.push(DAY[s] + ': ' + has('poster') + ' of ' + day.length + ' people have uploaded a poster, ' +
+      has('flash') + ' of ' + day.length + ' a flash slide.');
   });
 
   const write = (name, index, top, header, rows) => {

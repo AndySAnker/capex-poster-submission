@@ -95,6 +95,22 @@ function doPost(e) {
 
 /** Rebuilds the Schedule sheet and the combined flash presentations. Runs every 5 minutes; you can also run it by hand. */
 async function refresh() {
+  // Only one refresh at a time: the 5-minute timer and a manual run can overlap,
+  // and two runs at once would each build their own copy of the presentations.
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return 'Busy – try again in a moment.';
+  const started = Number(PROPS.getProperty('REFRESH_STARTED') || 0);
+  if (Date.now() - started < 5 * 60 * 1000) { lock.releaseLock(); return 'Another refresh is already running.'; }
+  PROPS.setProperty('REFRESH_STARTED', String(Date.now()));
+  lock.releaseLock();
+  try {
+    return await refreshNow();
+  } finally {
+    PROPS.deleteProperty('REFRESH_STARTED');
+  }
+}
+
+async function refreshNow() {
   const ss = SpreadsheetApp.openById(PROPS.getProperty('SHEET_ID'));
 
   // Plan rows in running order.
@@ -221,12 +237,17 @@ async function refresh() {
   for (const s of SESSIONS) {
     const sig = decks[s].map(f => f.getId() + f.getLastUpdated().getTime()).join(',');
     const name = 'Flash presentation – ' + DAY[s] + '.pdf';
-    if (sig === PROPS.getProperty('DECK_' + s) && root.getFilesByName(name).hasNext()) continue;
-    const old = root.getFilesByName(name);
-    while (old.hasNext()) old.next().setTrashed(true);
+    const existing = [];
+    const it = root.getFilesByName(name);
+    while (it.hasNext()) existing.push(it.next());
+    if (sig === PROPS.getProperty('DECK_' + s) && existing.length === 1) continue;
+    existing.forEach(f => f.setTrashed(true));
     if (decks[s].length) {
       const bytes = await mergeFirstPages(decks[s]);
-      root.createFile(Utilities.newBlob(Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length)), 'application/pdf', name));
+      const made = root.createFile(Utilities.newBlob(Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.length)), 'application/pdf', name));
+      // Keep exactly one copy, even if another copy appeared in the meantime.
+      const again = root.getFilesByName(name);
+      while (again.hasNext()) { const f = again.next(); if (f.getId() !== made.getId()) f.setTrashed(true); }
     }
     PROPS.setProperty('DECK_' + s, sig);
   }

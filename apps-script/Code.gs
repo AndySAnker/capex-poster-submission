@@ -123,7 +123,7 @@ async function refresh() {
   // A number in the name marks one of several posters by the same person ("Jakobsen 1", "Jakobsen 2", ...).
   // Uploads that differ only by that number form one group, shown one after another at that person's place.
   const isNum = t => /^\d+$/.test(t);
-  const strip = t => t.split(/\s+/).filter(w => w && !isNum(w)).join(' ');
+  const strip = t => t.replace(/([A-Za-z])(\d)/g, '$1 $2').split(/\s+/).filter(w => w && !isNum(w)).join(' ');
   const groups = {};
   Object.keys(people).forEach(k => {
     const p = people[k];
@@ -271,5 +271,7 @@ function safe(s) {
 
 /** Lowercase ASCII words, so "Søren O'Regan" matches the file name "ORegan_Soren". */
 function words(s) {
-  return safe(String(s).replace(/['’`]/g, '')).toLowerCase().split(/[-\s]+/).filter(Boolean);
+  // "Jakobsen1" counts as "Jakobsen 1", so a number typed without a space still marks a part.
+  return safe(String(s).replace(/['’`]/g, '')).replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/(\d)([A-Za-z])/g, '$1 $2')
+    .toLowerCase().split(/[-\s]+/).filter(Boolean);
 }
